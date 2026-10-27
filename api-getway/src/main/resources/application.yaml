@@ -6,3 +6,33 @@ spring:
 
   config:
     import: optional:configserver:http://localhost:8888
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: auth-service-openapi
+              uri: lb://AUTH-SERVICE
+              predicates:
+                - Path=/auth/v3/api-docs
+              filters:
+                - StripPrefix=1
+            - id: resume-service-api
+              uri: lb://RESUME-SERVICE
+              predicates:
+                - Path=/api/v1/resumes/**
+            - id: resume-service-openapi
+              uri: lb://RESUME-SERVICE
+              predicates:
+                - Path=/resume/v3/api-docs
+              filters:
+                - StripPrefix=1
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Auth Service
+        url: /auth/v3/api-docs
+      - name: Resume Service
+        url: /resume/v3/api-docs

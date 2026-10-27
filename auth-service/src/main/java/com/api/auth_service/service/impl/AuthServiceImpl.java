@@ -24,8 +24,9 @@ public class AuthServiceImpl implements AuthService {
     public UserResponse userRegister(Userdto d) {
         UserResponse r = users.createNewUser(d);
         otp.sendRegistrationOtp(r.getEmailId());
-        events.sendUserCreatedEvent(UserRegisteredEvent.of(r.getId(), r.getEmailId(), r.getFirstName()));
-        log.info("Registration completed and user-registered event published userId={}", r.getId());
+        UserRegisteredEvent event = UserRegisteredEvent.of(r.getId(), r.getEmailId(), r.getFirstName());
+        events.sendUserCreatedEvent(event);
+        log.info("Registration completed; user event queued eventId={} userId={}", event.eventId(), r.getId());
         return r;
     }
 

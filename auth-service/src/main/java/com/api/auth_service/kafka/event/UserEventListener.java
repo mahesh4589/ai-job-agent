@@ -2,6 +2,7 @@ package com.api.auth_service.kafka.event;
 
 import com.api.auth_service.kafka.event.UserRegisteredEvent;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
@@ -9,11 +10,23 @@ import org.springframework.stereotype.Service;
 @Service
 public class UserEventListener {
 
-    @KafkaListener(topics = "user-events", groupId = "auth-service-group")
-    public void handleUserRegisteredEvent(UserRegisteredEvent event) {
-        log.info("Received UserRegisteredEvent: {}", event);
+    private final String topic;
 
-        // Process the event (e.g., send a welcome email, update a database, etc.)
-        log.info("Processing user registration for userId: {}, email: {}", event.userId(), event.email());
+    public UserEventListener(
+            @Value("${app.kafka.topics.user-registered:user.registered.v1}") String topic
+    ) {
+        this.topic = topic;
+    }
+
+    @KafkaListener(
+            topics = "${app.kafka.topics.user-registered:user.registered.v1}",
+            groupId = "${spring.kafka.consumer.group-id:auth-service-audit}"
+    )
+    public void handleUserRegisteredEvent(UserRegisteredEvent event) {
+        if (event == null || event.eventId() == null || event.userId() == null) {
+            throw new IllegalArgumentException("User registration event is missing eventId or userId");
+        }
+        log.info("Kafka event consumed eventId={} userId={} topic={} action=registration-audit",
+                event.eventId(), event.userId(), topic);
     }
 }

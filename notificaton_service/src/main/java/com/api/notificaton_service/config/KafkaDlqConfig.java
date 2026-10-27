@@ -14,6 +14,8 @@ import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.listener.CommonErrorHandler;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.util.backoff.FixedBackOff;
 
 import java.util.HashMap;
@@ -21,6 +23,7 @@ import java.util.Map;
 
 @Configuration
 public class KafkaDlqConfig {
+    private static final Logger log = LoggerFactory.getLogger(KafkaDlqConfig.class);
 
     @Bean
     public KafkaTemplate<Object, Object> dltKafkaTemplate(
@@ -44,8 +47,12 @@ public class KafkaDlqConfig {
         DeadLetterPublishingRecoverer recoverer =
                 new DeadLetterPublishingRecoverer(
                         dltKafkaTemplate,
-                        (record, exception) ->
-                                new TopicPartition(record.topic() + "-dlt", record.partition())
+                        (record, exception) -> {
+                            String dltTopic = record.topic() + "-dlt";
+                            log.error("Kafka event exhausted retries; routing to DLT sourceTopic={} dltTopic={} partition={} errorType={}",
+                                    record.topic(), dltTopic, record.partition(), exception.getClass().getSimpleName());
+                            return new TopicPartition(dltTopic, record.partition());
+                        }
                 );
 
         // 2 retries after the first attempt = 3 total attempts.

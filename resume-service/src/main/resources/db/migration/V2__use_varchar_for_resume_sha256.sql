@@ -1,0 +1,3 @@
+ALTER TABLE resume_documents
+    ALTER COLUMN sha256 TYPE VARCHAR(64)
+    USING RTRIM(sha256)::VARCHAR(64);
