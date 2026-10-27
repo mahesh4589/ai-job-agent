@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: resume-service
+  cloud:
+    config:
+      enabled: true
+  config:
+    # This service depends on centralized settings (including app.jwt.secret).
+    # Fail at startup with a clear Config Server error instead of silently
+    # continuing without its required properties.
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
