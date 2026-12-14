@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
@@ -24,9 +25,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Configuration
+@EnableKafka
 @ConditionalOnProperty(name = "resume.kafka.enabled", havingValue = "true", matchIfMissing = true)
 public class KafkaConfiguration {
     private static final Logger log = LoggerFactory.getLogger(KafkaConfiguration.class);
+
     @Bean
     ProducerFactory<String, String> resumeProducerFactory(@Value("${spring.kafka.bootstrap-servers}") String brokers) {
         Map<String, Object> config = new HashMap<>();
@@ -59,17 +62,17 @@ public class KafkaConfiguration {
     }
 
     @Bean
-    ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory(ConsumerFactory<String, String> resumeConsumerFactory) {
+    ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory(ConsumerFactory<String, String> resumeConsumerFactory, CommonErrorHandler resumeKafkaErrorHandler) {
         ConcurrentKafkaListenerContainerFactory<String, String> factory = new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(resumeConsumerFactory);
+        factory.setCommonErrorHandler(resumeKafkaErrorHandler);
         return factory;
     }
 
     @Bean
     CommonErrorHandler resumeKafkaErrorHandler(
             KafkaTemplate<String, String> resumeKafkaTemplate,
-            @Value("${resume.kafka.topics.parse-requested-dlt:resume.parse.requested.v1-dlt}") String deadLetterTopic
-    ) {
+            @Value("${resume.kafka.topics.uploaded-dlt:resume.uploaded.v1-dlt}") String deadLetterTopic) {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 resumeKafkaTemplate,
                 (record, exception) -> {
@@ -87,14 +90,15 @@ public class KafkaConfiguration {
     }
 
     @Bean
-    NewTopic resumeParseRequestedTopic(@Value("${resume.kafka.topics.parse-requested:resume.parse.requested.v1}") String topic) {
+    NewTopic resumeUploadedDeadLetterTopic(
+            @Value("${resume.kafka.topics.uploaded-dlt:resume.uploaded.v1-dlt}") String topic) {
         return TopicBuilder.name(topic).partitions(3).replicas(1).build();
     }
 
     @Bean
-    NewTopic resumeParseRequestedDeadLetterTopic(
-            @Value("${resume.kafka.topics.parse-requested-dlt:resume.parse.requested.v1-dlt}") String topic
-    ) {
+    NewTopic resumeParsedTopic(@Value("${resume.kafka.topics.parsed:resume.parsed.v1}") String topic) {
         return TopicBuilder.name(topic).partitions(3).replicas(1).build();
     }
 }
+
+
