@@ -170,7 +170,9 @@ For Gmail SMTP, use an app password in MAIL_PASSWORD; this is separate from the 
 
 ### Legacy Agent from the root POM
 
-This older module is separate from the microservice flow. If you still run it, configure:
+This older root-POM module is separate from the current microservice flow. The separate agent Git submodule is an older checkout with its own application.yaml; the variables below do not configure that submodule. Do not run that duplicate until its configuration is migrated. Previous inline credentials can remain in Git history, so rotate them if they were real credentials.
+
+If you run the root-POM Agent, configure:
 
 - AGENT_SERVER_PORT — default 8081
 - AGENT_DB_URL — default jdbc:postgresql://localhost:5432/ai_job_agent
@@ -193,4 +195,5 @@ Enter only the variables required for that service, separated by semicolons, for
     GOOGLE_CLIENT_ID=<client-id>;GOOGLE_CLIENT_SECRET=<client-secret>;GOOGLE_TOKEN_ENCRYPTION_KEY=<base64-32-byte-key>;DB_USERNAME=postgres;DB_PASSWORD=<local-postgres-password>
 
 Do not commit actual values. A checked-in .env file is not automatically loaded by Spring Boot or IntelliJ; use the run configuration or a secrets manager.
+
 
